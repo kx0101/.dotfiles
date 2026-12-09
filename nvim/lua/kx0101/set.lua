@@ -18,53 +18,7 @@ vim.opt.wildignore:append("*/target/*")
 vim.opt.backupskip:append("*/target/*")
 vim.opt.undodir = vim.fn.stdpath("state") .. "/undodir"
 
--- vim.opt.guicursor = "n-v-c:block-Cursor,i:ver25-CursorInsert"
-vim.opt.guicursor = "n-v-c:block-Cursor,i:block-CursorInsert"
-
-local black_background_groups = {
-    "Normal",
-    "NormalNC",
-    "NormalFloat",
-    "SignColumn",
-    "FoldColumn",
-    "EndOfBuffer",
-    "LineNr",
-    "CursorLineNr",
-    "MsgArea",
-    "StatusLine",
-    "StatusLineNC",
-    "TabLine",
-    "TabLineFill",
-    "WinBar",
-    "WinBarNC",
-    "Pmenu",
-    "PmenuSbar",
-    "FloatBorder",
-    "WinSeparator",
-    "TelescopeNormal",
-    "TelescopeBorder",
-}
-
-local function apply_black_background()
-    for _, group in ipairs(black_background_groups) do
-        local ok, highlight = pcall(vim.api.nvim_get_hl, 0, {
-            name = group,
-            link = false,
-        })
-        if ok then
-            highlight.bg = 0x000000
-            vim.api.nvim_set_hl(0, group, highlight)
-        end
-    end
-end
-
-vim.api.nvim_create_autocmd("ColorScheme", {
-    callback = function()
-        apply_black_background()
-        vim.api.nvim_set_hl(0, "Cursor", { fg = "black", bg = "white" })
-        vim.api.nvim_set_hl(0, "CursorInsert", { fg = "black", bg = "white" })
-    end,
-})
+vim.opt.guicursor = ""
 
 local last_term_cmd = "cargo build"
 
@@ -123,9 +77,11 @@ vim.opt.signcolumn = "yes"
 vim.opt.smartcase = true
 vim.opt.ignorecase = true
 
-vim.opt.updatetime = 200
+vim.opt.isfname:append("@-@")
 
-vim.opt.colorcolumn = ""
+vim.opt.updatetime = 50
+
+vim.opt.colorcolumn = "80"
 
 -- Visible whitespace (Tsoding-style dots)
 vim.opt.list = false
@@ -139,7 +95,7 @@ vim.o.foldlevel = 99
 vim.o.foldlevelstart = 99
 vim.o.foldenable = true
 
-vim.o.cursorline = true
+vim.o.cursorline = false
 
 -- Disable expensive features for large files
 vim.api.nvim_create_autocmd("BufRead", {

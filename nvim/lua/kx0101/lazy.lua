@@ -23,8 +23,13 @@ require("lazy").setup({
     },
 
     -- =============================================
-    -- COLORSCHEMES
+    -- COLORSCHEMES (ThePrimeagen style)
     -- =============================================
+    {
+        "erikbackman/brightburn.vim",
+        lazy = true,
+    },
+
     {
         "blazkowolf/gruber-darker.nvim",
         lazy = true,
@@ -38,49 +43,78 @@ require("lazy").setup({
     },
 
     {
+        "ellisonleao/gruvbox.nvim",
+        name = "gruvbox",
+        lazy = true,
+        config = function()
+            require("gruvbox").setup({
+                terminal_colors = true,
+                undercurl = true,
+                underline = false,
+                bold = true,
+                italic = {
+                    strings = false,
+                    emphasis = false,
+                    comments = false,
+                    operators = false,
+                    folds = false,
+                },
+                strikethrough = true,
+                invert_selection = false,
+                invert_signs = false,
+                invert_tabline = false,
+                invert_intend_guides = false,
+                inverse = true,
+                contrast = "",
+                palette_overrides = {},
+                overrides = {},
+                dim_inactive = false,
+                transparent_mode = false,
+            })
+        end,
+    },
+
+    {
+        "folke/tokyonight.nvim",
+        lazy = true,
+        config = function()
+            require("tokyonight").setup({
+                style = "storm",
+                transparent = true,
+                terminal_colors = true,
+                styles = {
+                    comments = { italic = false },
+                    keywords = { italic = false },
+                    sidebars = "dark",
+                    floats = "dark",
+                },
+            })
+        end,
+    },
+
+    {
         "rose-pine/neovim",
         name = "rose-pine",
         lazy = false,
         priority = 1000,
-        opts = {
-            variant = "main",
-            dark_variant = "main",
-            disable_background = false,
-            dim_inactive_windows = false,
-            extend_background_behind_borders = true,
-            enable = { terminal = true, legacy_highlights = true, migrations = true },
-            styles = { bold = true, italic = false, transparency = false },
-            groups = {
-                border = "muted",
-                link = "iris",
-                panel = "surface",
-                error = "love",
-                hint = "iris",
-                info = "foam",
-                note = "pine",
-                todo = "rose",
-                warn = "gold",
-                git_add = "foam",
-                git_change = "rose",
-                git_delete = "love",
-                git_dirty = "rose",
-                git_ignore = "muted",
-                git_merge = "iris",
-                git_rename = "pine",
-                git_stage = "iris",
-                git_text = "rose",
-                git_untracked = "subtle",
-                h1 = "iris",
-                h2 = "foam",
-                h3 = "rose",
-                h4 = "gold",
-                h5 = "pine",
-                h6 = "foam",
-            },
-        },
-        config = function(_, opts)
-            require("rose-pine").setup(opts)
-            vim.cmd.colorscheme("rose-pine")
+        config = function()
+            function ColorMyPencils(color)
+                color = color or "rose-pine-moon"
+                vim.cmd.colorscheme(color)
+
+                vim.api.nvim_set_hl(0, "Normal", { bg = "none" })
+                vim.api.nvim_set_hl(0, "NormalFloat", { bg = "none" })
+            end
+
+            require("rose-pine").setup({
+                disable_background = true,
+                styles = {
+                    italic = false,
+                    transparency = true,
+                },
+            })
+
+            ColorMyPencils()
         end,
     },
 
@@ -285,6 +319,21 @@ require("lazy").setup({
             local roslyn_log_dir = vim.fs.joinpath(vim.fn.stdpath("log"), "roslyn")
             vim.fn.mkdir(roslyn_log_dir, "p")
 
+            -- Auto-install the roslyn server (from the Crashdummyy registry) if it
+            -- is missing, so a fresh machine doesn't spawn the default
+            -- Microsoft.CodeAnalysis.LanguageServer cmd and fail. Requiring
+            -- mason-registry loads and configures mason (it is otherwise lazy).
+            if vim.fn.executable(roslyn_bin) == 0 then
+                local ok_reg, registry = pcall(require, "mason-registry")
+                if ok_reg then
+                    local ok_pkg, pkg = pcall(registry.get_package, "roslyn")
+                    if ok_pkg and not pkg:is_installed() then
+                        vim.notify("Installing roslyn language server via Mason...", vim.log.levels.INFO)
+                        pkg:install()
+                    end
+                end
+            end
+
             vim.lsp.config("roslyn", {
                 cmd = vim.fn.executable(roslyn_bin) == 1 and {
                     roslyn_bin,
@@ -488,13 +537,6 @@ require("lazy").setup({
     -- =============================================
     -- UI
     -- =============================================
-    {
-        "nvim-lualine/lualine.nvim",
-        dependencies = { "nvim-tree/nvim-web-devicons" },
-        event = "VeryLazy",
-        opts = { options = { theme = "auto" } },
-    },
-
     {
         "nvim-tree/nvim-web-devicons",
         lazy = true,

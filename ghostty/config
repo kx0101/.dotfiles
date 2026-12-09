@@ -1,26 +1,70 @@
-# Rose Pine Theme for Ghostty
-background = #000000
-foreground = #e0def4
+# Rose Pine Moon (ThePrimeagen dark transparent style)
+background = "#111116"
+foreground = "#e0def4"
+background-opacity = 0.88
+background-blur = false
 
-fullscreen = false
-window-decoration = false
-gtk-single-instance = true
-window-vsync = false
+selection-background = "#393552"
+selection-foreground = "#e0def4"
 
-selection-background = #2a283e
-selection-foreground = #e0def4
-
-cursor-color = #524f67
-font-family = "JetBrains Mono"
+cursor-color = "#e0def4"
+font-family = "JetBrainsMono Nerd Font Mono"
 font-style = "Medium"
+font-size = 14
+
 keybind = ctrl+shift+f=toggle_fullscreen
 
+# Window switching -> send a private CSI sequence (ESC[9N~) that tmux maps to
+# select-window N. Bind both Command and Control so either modifier can switch
+# windows. cmd+N also has to beat Ghostty's default super+digit_N=goto_tab:N.
+keybind = cmd+digit_1=csi:91~
+keybind = cmd+1=csi:91~
+keybind = cmd+digit_2=csi:92~
+keybind = cmd+2=csi:92~
+keybind = cmd+digit_3=csi:93~
+keybind = cmd+3=csi:93~
+keybind = cmd+digit_4=csi:94~
+keybind = cmd+4=csi:94~
+keybind = cmd+digit_5=csi:95~
+keybind = cmd+5=csi:95~
+keybind = cmd+digit_6=csi:96~
+keybind = cmd+6=csi:96~
+keybind = cmd+digit_7=csi:97~
+keybind = cmd+7=csi:97~
+keybind = cmd+digit_8=csi:98~
+keybind = cmd+8=csi:98~
+keybind = cmd+digit_9=csi:99~
+keybind = cmd+9=csi:99~
+
+keybind = ctrl+digit_1=csi:91~
+keybind = ctrl+1=csi:91~
+keybind = ctrl+digit_2=csi:92~
+keybind = ctrl+2=csi:92~
+keybind = ctrl+digit_3=csi:93~
+keybind = ctrl+3=csi:93~
+keybind = ctrl+digit_4=csi:94~
+keybind = ctrl+4=csi:94~
+keybind = ctrl+digit_5=csi:95~
+keybind = ctrl+5=csi:95~
+keybind = ctrl+digit_6=csi:96~
+keybind = ctrl+6=csi:96~
+keybind = ctrl+digit_7=csi:97~
+keybind = ctrl+7=csi:97~
+keybind = ctrl+digit_8=csi:98~
+keybind = ctrl+8=csi:98~
+keybind = ctrl+digit_9=csi:99~
+keybind = ctrl+9=csi:99~
+
+# macOS: send Alt/Meta from the Option key so terminal Alt-keybindings work
+# (this key is ignored on Linux)
+macos-option-as-alt = true
+
 # Black
-palette = 0=#26233a
+palette = 0=#393552
 # Red
 palette = 1=#eb6f92
 # Green
-palette = 2=#31748f
+palette = 2=#3e8fb0
 # Yellow
 palette = 3=#f6c177
 # Blue
@@ -28,7 +72,7 @@ palette = 4=#9ccfd8
 # Magenta
 palette = 5=#c4a7e7
 # Cyan
-palette = 6=#ebbcba
+palette = 6=#ea9a97
 # White
 palette = 7=#e0def4
 
@@ -37,7 +81,7 @@ palette = 8=#6e6a86
 # Bright Red
 palette = 9=#eb6f92
 # Bright Green
-palette = 10=#31748f
+palette = 10=#3e8fb0
 # Bright Yellow
 palette = 11=#f6c177
 # Bright Blue
@@ -45,6 +89,6 @@ palette = 12=#9ccfd8
 # Bright Magenta
 palette = 13=#c4a7e7
 # Bright Cyan
-palette = 14=#ebbcba
+palette = 14=#ea9a97
 # Bright White
 palette = 15=#e0def4
