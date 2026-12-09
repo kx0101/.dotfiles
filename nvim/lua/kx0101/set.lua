@@ -18,7 +18,13 @@ vim.opt.wildignore:append("*/target/*")
 vim.opt.backupskip:append("*/target/*")
 vim.opt.undodir = vim.fn.stdpath("state") .. "/undodir"
 
-vim.opt.guicursor = ""
+vim.opt.guicursor = "n-v-c-i:block-Cursor"
+
+vim.api.nvim_create_autocmd("ColorScheme", {
+    callback = function()
+        vim.api.nvim_set_hl(0, "Cursor", { fg = "#000000", bg = "#ffffff" })
+    end,
+})
 
 local last_term_cmd = "cargo build"
 

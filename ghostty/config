@@ -7,7 +7,10 @@ background-blur = false
 selection-background = "#393552"
 selection-foreground = "#e0def4"
 
-cursor-color = "#e0def4"
+cursor-color = "#ffffff"
+cursor-text = "#000000"
+cursor-style = block
+macos-titlebar-style = hidden
 font-family = "JetBrainsMono Nerd Font Mono"
 font-style = "Medium"
 font-size = 14
