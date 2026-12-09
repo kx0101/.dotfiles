@@ -1,7 +1,7 @@
-# Rose Pine Moon (ThePrimeagen dark transparent style)
+# Rose Pine Moon (ThePrimeagen style)
 background = "#111116"
 foreground = "#e0def4"
-background-opacity = 0.88
+background-opacity = 1
 background-blur = false
 
 selection-background = "#393552"
