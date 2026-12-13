@@ -27,16 +27,40 @@ for key, appName in pairs(apps) do
 end
 
 local WINDOWS_APP_BID = "com.microsoft.rdc.macos"
+local PARALLELS_BID = "com.parallels.desktop.console"
 local KEYCODE_M = 46
 
-local function focusDevBox()
-    local app = hs.application.get(WINDOWS_APP_BID)
+local function isVmWindow(win)
+    if win == nil then
+        return false
+    end
+    local title = win:title() or ""
+    return title ~= ""
+        and title ~= "Control Center"
+        and not title:find("Configuration", 1, true)
+end
+
+local function findParallelsVmWindow(app)
+    for _, win in ipairs(app:allWindows()) do
+        if isVmWindow(win) then
+            return win
+        end
+    end
+    local focused = app:focusedWindow()
+    if isVmWindow(focused) then
+        return focused
+    end
+    return app:mainWindow()
+end
+
+local function focusParallelsVM()
+    local app = hs.application.get(PARALLELS_BID)
     if app == nil then
-        hs.application.launchOrFocusByBundleID(WINDOWS_APP_BID)
+        hs.application.launchOrFocusByBundleID(PARALLELS_BID)
         return
     end
 
-    local window = app:mainWindow()
+    local window = findParallelsVmWindow(app)
     if window ~= nil and window:isMinimized() then
         window:unminimize()
     end
@@ -52,7 +76,7 @@ local function focusDevBox()
 end
 
 -- Use the physical M key so the shortcut also works with the Greek layout.
-hs.hotkey.bind(mod, KEYCODE_M, focusDevBox)
+hs.hotkey.bind(mod, KEYCODE_M, focusParallelsVM)
 
 -- Reload config manually (⌥⌃R) and automatically when this file changes.
 hs.hotkey.bind({ "alt", "ctrl" }, "r", function()
@@ -93,12 +117,14 @@ local GHOSTTY_BID = "com.mitchellh.ghostty"
 -- what trips the macOS tap-disable timeout.
 local ghosttyFocused = false
 local devBoxFocused = false
+local parallelsFocused = false
 
 local function refreshCtrlWFocus()
     local app = hs.application.frontmostApplication()
     local bundleID = app and app:bundleID()
     ghosttyFocused = bundleID == GHOSTTY_BID
     devBoxFocused = bundleID == WINDOWS_APP_BID
+    parallelsFocused = bundleID == PARALLELS_BID
 end
 refreshCtrlWFocus()
 
@@ -107,6 +133,7 @@ ghosttyFocusWatcher = hs.application.watcher.new(function(_, event, app)
         local bundleID = app and app:bundleID()
         ghosttyFocused = bundleID == GHOSTTY_BID
         devBoxFocused = bundleID == WINDOWS_APP_BID
+        parallelsFocused = bundleID == PARALLELS_BID
     end
 end)
 ghosttyFocusWatcher:start()
@@ -159,6 +186,31 @@ ctrlWTap = hs.eventtap.new({ hs.eventtap.event.types.keyDown }, function(e)
 end)
 ctrlWTap:start()
 
+-- In Ghostty both Kinesis thumb keys are Ctrl, so keep Command shortcuts for
+-- tab switching (Cmd+1..9) and zoom (Cmd+=/-/0) by rewriting Ctrl to Command
+-- on those physical keys. Keycodes are layout-independent.
+local GHOSTTY_CMD_KEYCODES = {
+    [18] = true, [19] = true, [20] = true, [21] = true, [23] = true,
+    [22] = true, [26] = true, [28] = true, [25] = true, [29] = true,
+    [24] = true, [27] = true,
+}
+
+ghosttyCtrlToCmdTap = hs.eventtap.new({
+    hs.eventtap.event.types.keyDown,
+    hs.eventtap.event.types.keyUp,
+}, function(e)
+    if not ghosttyFocused or not GHOSTTY_CMD_KEYCODES[e:getKeyCode()] then
+        return false
+    end
+    local f = e:getFlags()
+    if not (f.ctrl or ctrlHeld) or f.cmd or f.alt then
+        return false
+    end
+    e:setFlags({ cmd = true, shift = f.shift })
+    return false
+end)
+ghosttyCtrlToCmdTap:start()
+
 local KEYCODE_LEFT = 123
 local KEYCODE_RIGHT = 124
 local CTRL_ARROW_EVENT_MARKER = 0x4B583031
@@ -192,13 +244,21 @@ devBoxCtrlArrowTap = hs.eventtap.new({
 end)
 devBoxCtrlArrowTap:start()
 
--- In macOS both Kinesis thumb keys next to Option act as Ctrl (the Command
--- key is mapped to Ctrl). In the Dev Box, physical Right Ctrl and the Windows
--- key are swapped so Right Ctrl is the Windows key and the physical Windows key
--- is Ctrl. Apply the mapping at the HID layer because Windows App reads
--- modifiers before Hammerspoon can rewrite.
+-- The two Kinesis thumb keys next to Option send Left Ctrl and Left Command
+-- from the firmware. In macOS they are swapped so the left one is Command and
+-- the right one is Ctrl. In Ghostty both act as Ctrl (tmux), and
+-- ghosttyCtrlToCmdTap turns Ctrl+digit/=/-/0 back into Command for tab
+-- switching and zoom. In the Dev Box, physical Right Ctrl and
+-- the Windows key are swapped so Right Ctrl is the Windows key and the physical
+-- Windows key is Ctrl. Apply the mapping at the HID layer because Windows App
+-- reads modifiers before Hammerspoon can rewrite.
 local KINESIS_MATCHING = '{"Product":"Adv360 Pro"}'
-local KINESIS_LEFT_SWAP = '{"UserKeyMapping":['
+local KINESIS_GHOSTTY_CTRL = '{"UserKeyMapping":['
+    .. '{"HIDKeyboardModifierMappingSrc":0x7000000E3,'
+    .. '"HIDKeyboardModifierMappingDst":0x7000000E0}]}'
+local KINESIS_MACOS_SWAP = '{"UserKeyMapping":['
+    .. '{"HIDKeyboardModifierMappingSrc":0x7000000E0,'
+    .. '"HIDKeyboardModifierMappingDst":0x7000000E3},'
     .. '{"HIDKeyboardModifierMappingSrc":0x7000000E3,'
     .. '"HIDKeyboardModifierMappingDst":0x7000000E0}]}'
 local KINESIS_DEVBOX_WINDOWS_CTRL_SWAP = '{"UserKeyMapping":['
@@ -214,18 +274,9 @@ local KINESIS_OPTION_SPACE_MAPPING = '{"UserKeyMapping":['
     .. '{"HIDKeyboardModifierMappingSrc":0x70000002C,'
     .. '"HIDKeyboardModifierMappingDst":0x7000000E1}]}'
 local kinesisMappingTask = nil
+local kinesisPendingTimer = nil
 
-local function applyKinesisMapping(inDevBox, optionHeld)
-    if inDevBox == nil then
-        local app = hs.application.frontmostApplication()
-        inDevBox = app ~= nil and app:bundleID() == WINDOWS_APP_BID
-    end
-    local mapping = KINESIS_LEFT_SWAP
-    if inDevBox then
-        mapping = optionHeld and KINESIS_OPTION_SPACE_MAPPING
-            or KINESIS_DEVBOX_WINDOWS_CTRL_SWAP
-    end
-
+local function setKinesisMapping(mapping)
     if kinesisMappingTask ~= nil and kinesisMappingTask:isRunning() then
         kinesisMappingTask:terminate()
     end
@@ -234,9 +285,41 @@ local function applyKinesisMapping(inDevBox, optionHeld)
     kinesisMappingTask:start()
 end
 
+local function applyKinesisMapping(bundleID, optionHeld)
+    if bundleID == nil then
+        local app = hs.application.frontmostApplication()
+        bundleID = app and app:bundleID()
+    end
+    if kinesisPendingTimer ~= nil then
+        kinesisPendingTimer:stop()
+        kinesisPendingTimer = nil
+    end
+
+    if bundleID == WINDOWS_APP_BID then
+        setKinesisMapping(optionHeld and KINESIS_OPTION_SPACE_MAPPING
+            or KINESIS_DEVBOX_WINDOWS_CTRL_SWAP)
+        return
+    end
+
+    local mapping = bundleID == GHOSTTY_BID and KINESIS_GHOSTTY_CTRL
+        or KINESIS_MACOS_SWAP
+    -- Swapping a held modifier leaves it stuck (its key-up is remapped to the
+    -- other modifier), e.g. Cmd+Tab into Ghostty. Wait until Cmd/Ctrl are up.
+    local function tryApply()
+        local mods = hs.eventtap.checkKeyboardModifiers()
+        if mods.cmd or mods.ctrl then
+            kinesisPendingTimer = hs.timer.doAfter(0.1, tryApply)
+            return
+        end
+        kinesisPendingTimer = nil
+        setKinesisMapping(mapping)
+    end
+    tryApply()
+end
+
 kinesisFocusWatcher = hs.application.watcher.new(function(_, event, app)
     if event == hs.application.watcher.activated then
-        applyKinesisMapping(app ~= nil and app:bundleID() == WINDOWS_APP_BID)
+        applyKinesisMapping(app and app:bundleID())
     end
 end)
 kinesisFocusWatcher:start()
@@ -256,11 +339,19 @@ devBoxOptionSpaceTap = hs.eventtap.new({
 
     local keycode = event:getKeyCode()
     if keycode == LEFT_OPTION_KEYCODE or keycode == RIGHT_OPTION_KEYCODE then
-        applyKinesisMapping(true, event:getFlags().alt == true)
+        applyKinesisMapping(WINDOWS_APP_BID, event:getFlags().alt == true)
     end
     return false
 end)
 devBoxOptionSpaceTap:start()
+
+-- After sleep macOS restores a saved layout that mirrors the two monitors.
+-- Undo it once the displays have reconnected; Cmd+F1 still mirrors on purpose.
+function unmirrorDisplays()
+    for _, screen in ipairs(hs.screen.allScreens()) do
+        screen:mirrorStop(true)
+    end
+end
 
 wakeWatcher = hs.caffeinate.watcher.new(function(event)
     local w = hs.caffeinate.watcher
@@ -269,6 +360,9 @@ wakeWatcher = hs.caffeinate.watcher.new(function(event)
         or event == w.sessionDidBecomeActive then
         applyKinesisMapping()
         refreshCtrlWFocus()
+        for _, delay in ipairs({ 3, 8 }) do
+            hs.timer.doAfter(delay, unmirrorDisplays)
+        end
     end
 end)
 wakeWatcher:start()
@@ -315,7 +409,7 @@ local langArmed = false
 local langOtherKey = false
 
 langFlagTap = hs.eventtap.new({ hs.eventtap.event.types.flagsChanged }, function(e)
-    if devBoxFocused then
+    if devBoxFocused or parallelsFocused then
         langArmed = false
         langOtherKey = false
         return false
@@ -343,7 +437,7 @@ langFlagTap = hs.eventtap.new({ hs.eventtap.event.types.flagsChanged }, function
 end)
 
 langKeyTap = hs.eventtap.new({ hs.eventtap.event.types.keyDown }, function(e)
-    if devBoxFocused then
+    if devBoxFocused or parallelsFocused then
         langArmed = false
         langOtherKey = false
         return false
