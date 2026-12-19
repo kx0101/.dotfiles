@@ -36,6 +36,17 @@ Spend disproportionate effort here. **Be aggressive. Be creative. Refuse to give
 
 Build the right feedback loop, and the bug is 90% fixed.
 
+### Validate the observer
+
+Identify the artifact, process, and observer used by the failing probe. An empty
+discovery query establishes only that the lookup found nothing; corroborate an
+alleged launch/process failure with an independent signal in the same user/session
+context. A running process alone still does not establish a usable interface.
+
+For toolchain failures, minimize the failing import, compile, or test invocation
+under the current toolchain before replacing frameworks or build systems.
+Distinguish a product failure from a broken probe or mismatched environment.
+
 ### Tighten the loop
 
 Treat the loop as a product. Once you have _a_ loop, **tighten** it:
@@ -136,5 +147,8 @@ Required before declaring done:
 - [ ] All `[DEBUG-...]` instrumentation removed (`grep` the prefix)
 - [ ] Throwaway prototypes deleted (or moved to a clearly-marked debug location)
 - [ ] The hypothesis that turned out correct is stated in the commit / PR message — so the next debugger learns
+
+For interactive/native apps or provider integrations, also complete the relevant
+[delivery-evidence checks](DELIVERY-EVIDENCE.md) on the final artifact.
 
 **Then ask: what would have prevented this bug?** If the answer involves architectural change (no good test seam, tangled callers, hidden coupling) hand off to the `/improve-codebase-architecture` skill with the specifics. Make the recommendation **after** the fix is in, not before — you have more information now than when you started.
