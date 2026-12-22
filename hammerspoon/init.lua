@@ -211,6 +211,34 @@ ghosttyCtrlToCmdTap = hs.eventtap.new({
 end)
 ghosttyCtrlToCmdTap:start()
 
+-- Command thumb key + V pastes in Ghostty. That key arrives as Right Ctrl (see
+-- KINESIS_GHOSTTY_CTRL); the real Ctrl key (Left Ctrl) + V stays Ctrl+V, so Vim
+-- visual block mode keeps working.
+local KEYCODE_V = 9
+local DEVICE_RIGHT_CTRL = 0x2000
+local DEVICE_LEFT_CTRL = 0x0001
+ghosttyCmdPasteTap = hs.eventtap.new({
+    hs.eventtap.event.types.keyDown,
+    hs.eventtap.event.types.keyUp,
+}, function(e)
+    if not ghosttyFocused or e:getKeyCode() ~= KEYCODE_V then
+        return false
+    end
+    local f = e:getFlags()
+    if not f.ctrl or f.cmd or f.alt then
+        return false
+    end
+    local raw = e:getRawEventData().CGEventData.flags or 0
+    local rightCtrl = (raw & DEVICE_RIGHT_CTRL) ~= 0
+    local leftCtrl = (raw & DEVICE_LEFT_CTRL) ~= 0
+    if not rightCtrl or leftCtrl then
+        return false
+    end
+    e:setFlags({ cmd = true, shift = f.shift })
+    return false
+end)
+ghosttyCmdPasteTap:start()
+
 local KEYCODE_LEFT = 123
 local KEYCODE_RIGHT = 124
 local CTRL_ARROW_EVENT_MARKER = 0x4B583031
@@ -253,9 +281,11 @@ devBoxCtrlArrowTap:start()
 -- Windows key is Ctrl. Apply the mapping at the HID layer because Windows App
 -- reads modifiers before Hammerspoon can rewrite.
 local KINESIS_MATCHING = '{"Product":"Adv360 Pro"}'
+-- The Command thumb key becomes Right Ctrl (not Left), so it still acts as Ctrl
+-- for tmux but ghosttyCmdPasteTap can tell it apart from the real Ctrl key.
 local KINESIS_GHOSTTY_CTRL = '{"UserKeyMapping":['
     .. '{"HIDKeyboardModifierMappingSrc":0x7000000E3,'
-    .. '"HIDKeyboardModifierMappingDst":0x7000000E0}]}'
+    .. '"HIDKeyboardModifierMappingDst":0x7000000E4}]}'
 local KINESIS_MACOS_SWAP = '{"UserKeyMapping":['
     .. '{"HIDKeyboardModifierMappingSrc":0x7000000E0,'
     .. '"HIDKeyboardModifierMappingDst":0x7000000E3},'
