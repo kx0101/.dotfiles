@@ -141,7 +141,7 @@ require("lazy").setup({
         event = "BufReadPre",
         dependencies = { "williamboman/mason.nvim", "neovim/nvim-lspconfig" },
         opts = {
-            ensure_installed = { "lua_ls", "gopls", "clangd" },
+            ensure_installed = { "lua_ls", "gopls", "clangd", "pyright" },
             automatic_enable = {
                 exclude = { "volar", "vscoqtop", "jdtls" },
             },
@@ -414,7 +414,7 @@ require("lazy").setup({
             local ts = require("nvim-treesitter")
             ts.setup({})
 
-            local ensure_installed = { "c", "lua", "rust", "javascript", "typescript", "go", "c_sharp" }
+            local ensure_installed = { "c", "lua", "rust", "javascript", "typescript", "go", "c_sharp", "python" }
             ts.install(ensure_installed)
 
             -- On Windows, symlink creation for queries can silently fail.
